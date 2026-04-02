@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azum - Управление с телефона</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Персонаж */
+        .character-panel {
+            background: linear-gradient(135deg, #2a2a3e, #1a1a2e);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .character-container {
+            text-align: center;
+        }
+
+        #characterImage {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+            background: #2d2d44;
+            transition: all 0.3s ease;
+        }
+
+        .emotion-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .emotion-btn {
+            background: rgba(100, 65, 165, 0.8);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 12px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .emotion-btn:hover {
+            background: #9146ff;
+            transform: scale(1.05);
+        }
+
+        /* Речь */
+        .speech-area {
+            background: rgba(0,0,0,0.5);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .speech-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            border-radius: 10px;
+            font-size: 14px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        .speech-input:focus {
+            outline: none;
+            border-color: #6441a5;
+        }
+
+        .speak-btn {
+            margin-top: 10px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* Чат */
+        .chat-panel {
+            background: rgba(0,0,0,0.85);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            margin-top: 20px;
+        }
+
+        .chat-header {
+            padding: 15px;
+            background: rgba(100, 65, 165, 0.3);
+            border-radius: 20px 20px 0 0;
+            font-weight: bold;
+            font-size: 16px;
+            border-bottom: 2px solid rgba(100,65,165,0.5);
+        }
+
+        .chat-messages {
+            height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .message {
+            background: rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 8px;
+            margin-bottom: 8px;
+            border-left: 3px solid #6441a5;
+        }
+
+        .message-username {
+            font-weight: bold;
+            color: #9146ff;
+            font-size: 12px;
+        }
+
+        .message-text {
+            color: #eee;
+            font-size: 13px;
+            word-wrap: break-word;
+        }
+
+        .status {
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #aaa;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .status.connected {
+            color: #4CAF50;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #6441a5;
+            border-radius: 3px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .image-pulse {
+            animation: pulse 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Персонаж -->
+        <div class="character-panel">
+            <div class="character-container">
+                <img id="characterImage" src="AzumObichnii.png" alt="Azum" onerror="handleImageError()">
+            </div>
+            <div class="emotion-buttons">
+                <button class="emotion-btn" onclick="setEmotion('obichnii')">😐 Обычное</button>
+                <button class="emotion-btn" onclick="setEmotion('radost')">😊 Радость</button>
+                <button class="emotion-btn" onclick="setEmotion('grustit')">😢 Грусть</button>
+                <button class="emotion-btn" onclick="setEmotion('spodnyatoirukoi')">✋ С поднятой рукой</button>
+            </div>
+
+            <!-- Поле для ввода текста -->
+            <div class="speech-area">
+                <textarea id="speechText" class="speech-input" rows="2" placeholder="Напишите, что сказать Azum..."></textarea>
+                <button class="speak-btn" onclick="speakText()">🎤 СКАЗАТЬ ЭТО</button>
+            </div>
+        </div>
+
+        <!-- Чат -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                📢 Чат Twitch (сообщения зрителей)
+            </div>
+            <div class="chat-messages" id="chatMessages">
+                <div class="message">
+                    <div class="message-username">💡 Система:</div>
+                    <div class="message-text">Ожидание подключения к Twitch...</div>
+                </div>
+            </div>
+            <div class="status" id="status">
+                🟡 Подключение...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== НАСТРОЙКИ ПЕРСОНАЖА ==========
+        const imageMap = {
+            'obichnii': 'AzumObichnii.png',
+            'radost': 'AzumRadost.png',
+            'grustit': 'AzumGrustit.png',
+            'spodnyatoirukoi': 'AzumSPodnyatoiRukoi.png'
+        };
+        
+        let currentEmotion = 'obichnii';
+        const characterImage = document.getElementById('characterImage');
+        
+        // Функция смены эмоции (БЕЗ ГОЛОСА)
+        function setEmotion(emotion) {
+            const filename = imageMap[emotion];
+            if (!filename) return;
+            
+            currentEmotion = emotion;
+            characterImage.src = filename + '?t=' + Date.now();
+            
+            // Анимация
+            characterImage.classList.add('image-pulse');
+            setTimeout(() => characterImage.classList.remove('image-pulse'), 300);
+            
+            // Обновляем статус
+            const emotions = {
+                'obichnii': '😐 обычное',
+                'radost': '😊 радость',
+                'grustit': '😢 грусть',
+                'spodnyatoirukoi': '✋ рука вверх'
+            };
+            document.getElementById('status').innerHTML = `🎭 Эмоция: ${emotions[emotion]} | Чат активен`;
+        }
+        
+        // Обработка ошибки фото
+        function handleImageError() {
+            document.getElementById('status').innerHTML = '❌ ОШИБКА: Фото не найдены! Поместите PNG файлы в папку с проектом';
+        }
+        
+        // ========== ГОЛОС (ТОЛЬКО ПО ВАШЕЙ КОМАНДЕ) ==========
+        function speakText() {
+            const text = document.getElementById('speechText').value;
+            if (!text.trim()) {
+                alert('Напишите текст в поле выше');
+                return;
+            }
+            
+            // Останавливаем предыдущую речь
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ru-RU';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            
+            const statusDiv = document.getElementById('status');
+            
+            utterance.onstart = () => {
+                statusDiv.innerHTML = '🔴 Azum говорит... 🎤';
+            };
+            
+            utterance.onend = () => {
+                statusDiv.innerHTML = '🟢 Готов | Azum слушает чат';
+            };
+            
+            window.speechSynthesis.speak(utterance);
+        }
+        
+        // ========== ПОДКЛЮЧЕНИЕ К TWITCH ЧАТУ ==========
+        let chatMessages = [];
+        
+        function addMessageToChat(username, message) {
+            const chatDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            messageDiv.innerHTML = `
+                <div class="message-username">${escapeHtml(username)}:</div>
+                <div class="message-text">${escapeHtml(message)}</div>
+            `;
+            
+            chatDiv.appendChild(messageDiv);
+            messageDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            // Ограничиваем историю
+            while (chatDiv.children.length > 100) {
+                chatDiv.removeChild(chatDiv.firstChild);
+            }
+        }
+        
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+        
+        // Запрос канала
+        const channelName = prompt('Введите имя канала Twitch для подключения (без @):', '');
+        
+        if (channelName && channelName.trim()) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `🟢 Подключаюсь к #${channelName}...`;
+            
+            // Подключаемся к Twitch через WebSocket
+            const socket = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+            let connected = false;
+            
+            socket.onopen = () => {
+                // Анонимное подключение (только чтение чата)
+                socket.send('PASS oauth:justinfan12345');
+                socket.send('NICK justinfan' + Math.floor(Math.random() * 100000));
+                socket.send('JOIN #' + channelName.toLowerCase());
+                connected = true;
+                
+                statusDiv.innerHTML = `✅ Подключено к каналу #${channelName} | Azum слушает чат!`;
+                addMessageToChat('🔵 Система', `Подключено к каналу ${channelName}. Зрители могут писать в чат!`);
+            };
+            
+            socket.onmessage = (event) => {
+                const msg = event.data;
+                
+                // Обработка PING от сервера
+                if (msg.startsWith('PING')) {
+                    socket.send('PONG :tmi.twitch.tv');
+                    return;
+                }
+                
+                // Парсинг сообщений PRIVMSG
+                if (msg.includes('PRIVMSG')) {
+                    const match = msg.match(/:(\w+)!\w+@\w+\.tmi\.twitch\.tv PRIVMSG #\w+ :(.+)/);
+                    if (match) {
+                        const username = match[1];
+                        const message = match[2];
+                        
+                        // Добавляем в чат на экране
+                        addMessageToChat(username, message);
+                        
+                        // Авто-реакции только на эмоции (БЕЗ ГОЛОСА)
+                        const lowerMsg = message.toLowerCase();
+                        if (lowerMsg.includes('улыбнись') || lowerMsg.includes('улыбка')) {
+                            setEmotion('radost');
+                        } else if (lowerMsg.includes('грусть') || lowerMsg.includes('грустно')) {
+                            setEmotion('grustit');
+                        } else if (lowerMsg.includes('привет') || lowerMsg.includes('здарова')) {
+                            setEmotion('spodnyatoirukoi');
+                        } else if (lowerMsg.includes('обычное') || lowerMsg.includes('нейтрально')) {
+                            setEmotion('obichnii');
+                        }
+                    }
+                }
+            };
+            
+            socket.onerror = (error) => {
+                console.error('WebSocket ошибка:', error);
+                statusDiv.innerHTML = '❌ Ошибка подключения к Twitch. Проверьте интернет.';
+            };
+            
+            socket.onclose = () => {
+                if (connected) {
+                    statusDiv.innerHTML = '⚠️ Отключено от Twitch. Перезагрузите страницу.';
+                }
+            };
+        } else {
+            document.getElementById('status').innerHTML = '❌ Канал не указан. Перезагрузите страницу и введите имя канала.';
+        }
+        
+        // Проверка наличия фото
+        function checkImages() {
+            const images = ['AzumObichnii.png', 'AzumRadost.png', 'AzumGrustit.png', 'AzumSPodnyatoiRukoi.png'];
+            images.forEach(img => {
+                const testImg = new Image();
+                testImg.onerror = () => {
+                    console.warn(`⚠️ Файл ${img} не найден`);
+                    document.getElementById('status').innerHTML = `⚠️ Файл ${img} не найден! Поместите все 4 фото в папку.`;
+                };
+                testImg.src = img;
+            });
+        }
+        checkImages();
+        
+        // Горячая клавиша Ctrl+Enter для отправки
+        document.addEventListener('keydown', (e) => {
+            if (e.target.id === 'speechText' && e.key === 'Enter' && e.ctrlKey) {
+                e.preventDefault();
+                speakText();
+            }
+        });
+        
+        console.log('✨ Azum готова! Управляйте эмоциями и голосом вручную.');
+    </script>
+</body>
+</html>
